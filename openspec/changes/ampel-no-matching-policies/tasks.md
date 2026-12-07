@@ -1,0 +1,21 @@
+# Tasks
+
+## 1. Reject unmatched generation requests
+
+- [ ] 1.1 Update the zero-match tests in
+  `cmd/ampel-provider/server/server_test.go`. Add a warm case
+  with an existing target index and a mixed matched/unmatched
+  case that verifies only the mapped check is published.
+- [ ] 1.2 Make `Generate` return a failed response before writing
+  artifacts when no granular policies match. Verify the Ampel
+  server tests with `go test -race ./cmd/ampel-provider/server`.
+
+## 2. Verify provider and host compatibility
+
+- [ ] 2.1 Run the repository CI-equivalent build, test, and lint
+  commands. Document the zero-match behavior in the changelog.
+- [ ] 2.2 Build Ampel at a pinned revision. Verify full, partial,
+  no-match, and restored-full runs for the same target with the
+  `complyctl` control filter. Assert that the zero-match run
+  stops before engine invocation, then record the verified build
+  for host enablement.
