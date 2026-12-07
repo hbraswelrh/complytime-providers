@@ -16,8 +16,11 @@
   commands. Document the zero-match behavior in the changelog.
   Podman build and tests passed. Lint reported the same G703
   finding in `internal/evidence/evidence.go` on the baseline.
-- [ ] 2.2 Build Ampel at a pinned revision. Verify full, partial,
+- [x] 2.2 Build Ampel at a pinned revision. Verify full, partial,
   no-match, and restored-full runs for the same target with the
   `complyctl` control filter. Assert that the zero-match run
   stops before engine invocation, then record the verified build
   for host enablement.
+  Verified `7ff0a37` as `0.3.0-dev.g7ff0a37` in Podman through
+  the host's `tests/cross-repo/control_filter_test.sh` using
+  Ampel 1.4.2 and a deterministic Snappy attestation.
