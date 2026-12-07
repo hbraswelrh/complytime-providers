@@ -23,6 +23,11 @@
 
 ### Fixed
 
+- **ampel-provider**: Fail generation when none of the requested
+  requirements match a granular policy, so the host does not scan with
+  a previously generated bundle. Partial matches still generate the
+  matched checks.
+
 - **ci**: Validate the unchanged released complyctl host with a separately pinned,
   reviewed canonical harness so evidence assertions no longer depend on historical
   filename assumptions. Preserve released dependency/build/test validation and report

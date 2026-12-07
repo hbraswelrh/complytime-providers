@@ -119,8 +119,11 @@ func (s *ProviderServer) Generate(_ context.Context, req *provider.GenerateReque
 	}
 
 	if len(matched) == 0 {
-		logger.Info("no matching policies found, skipping policy generation")
-		return &provider.GenerateResponse{Success: true}, nil
+		// A successful response would let Scan reuse the target's previous bundle.
+		return &provider.GenerateResponse{
+			Success:      false,
+			ErrorMessage: "no granular policies matched the requested requirements",
+		}, nil
 	}
 
 	bundle := convert.MergeToBundle(matched)

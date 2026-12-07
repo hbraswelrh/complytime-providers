@@ -476,7 +476,8 @@ func TestGenerate_NoMatchingPolicies(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
-	require.True(t, resp.Success, "should succeed with no matches (no error)")
+	require.False(t, resp.Success)
+	require.Contains(t, resp.ErrorMessage, "no granular policies matched")
 
 	entries, err := os.ReadDir(config.GeneratedDirPath())
 	require.NoError(t, err)
@@ -574,10 +575,57 @@ func TestGenerate_NoMatchingPolicies_NoScanConfig(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
-	require.True(t, resp.Success)
+	require.False(t, resp.Success)
 
 	_, err = generate.ReadScanConfig(config.GeneratedDirPath())
 	require.Error(t, err, "scan config should not exist when no policies match")
+}
+
+func TestGenerate_ChangingRequirementsForTheSameTarget(t *testing.T) {
+	server, _ := setupServer(t)
+	writeGranularPolicies(t, config.GranularPolicyDirPath(), "BP-2.01")
+	target := map[string]string{"url": "https://github.com/myorg/repo1"}
+	generateForTarget := func(ids ...string) *provider.GenerateResponse {
+		t.Helper()
+		configurations := make([]provider.AssessmentConfiguration, 0, len(ids))
+		for _, id := range ids {
+			configurations = append(configurations, provider.AssessmentConfiguration{RequirementID: id})
+		}
+		response, err := server.Generate(context.Background(), &provider.GenerateRequest{
+			Configuration:   configurations,
+			TargetVariables: target,
+		})
+		require.NoError(t, err)
+		return response
+	}
+	assertRequirements := func(expected ...string) {
+		t.Helper()
+		scanConfig, err := generate.ReadScanConfig(generatedArtifactDir(t))
+		require.NoError(t, err)
+		require.ElementsMatch(t, expected, scanConfig.RequirementIDs)
+	}
+
+	require.True(t, generateForTarget("BP-1.01", "BP-2.01").Success)
+	assertRequirements("BP-1.01", "BP-2.01")
+	require.True(t, generateForTarget("BP-2.01", "unmapped").Success)
+	assertRequirements("BP-2.01")
+	before, err := genindex.ReadIndex(config.GeneratedDirPath())
+	require.NoError(t, err)
+	artifacts, err := os.ReadDir(config.GeneratedDirPath())
+	require.NoError(t, err)
+
+	failed := generateForTarget("unmapped")
+	require.False(t, failed.Success)
+	require.Contains(t, failed.ErrorMessage, "no granular policies matched")
+	after, err := genindex.ReadIndex(config.GeneratedDirPath())
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	afterArtifacts, err := os.ReadDir(config.GeneratedDirPath())
+	require.NoError(t, err)
+	require.Len(t, afterArtifacts, len(artifacts))
+
+	require.True(t, generateForTarget("BP-1.01", "BP-2.01").Success)
+	assertRequirements("BP-1.01", "BP-2.01")
 }
 
 // --- Generate tests: complypack content path ---
